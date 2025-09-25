@@ -5,10 +5,10 @@
             "label": "C/C++: gcc.exe build active file",
             "command": "H:\\apps\\appdata\\mingw\\bin\\gcc.exe",
             "args": [
-                "-fdiagnostics-color=always",
+                // "-fdiagnostics-color=always",
                 "-g",
                 "${fileDirname}\\*.c",
-                "${fileDirname}\\*.h",
+                // "${fileDirname}\\*.h",
                 "-o",
                 "${fileDirname}\\${fileBasenameNoExtension}.exe"
             ],

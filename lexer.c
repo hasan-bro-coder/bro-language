@@ -1,7 +1,9 @@
 #include "lexer.h"
 #include <stdlib.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <string.h>
 
 Token *make_token(TokenType type, const char *data)
 {
@@ -34,7 +36,7 @@ void parr(Token **arr, int n)
 }
 
 /* keep both "func" and "fun" so either works */
-const char *KeyWords[] = {"if", "else", "elif", "loop", "func", "fun", "var"};
+const char *KeyWords[] = {"if", "else", "elif", "loop", "func", "var", "end"};
 const int KeyWordsCount = sizeof(KeyWords) / sizeof(KeyWords[0]);
 
 int is_keyword(const char *word)
@@ -65,6 +67,11 @@ static void push_token(Token ***arr_ptr, int *len_ptr, int *cap_ptr, Token *tk)
         *cap_ptr = newcap;
     }
     (*arr_ptr)[(*len_ptr)++] = tk;
+}
+
+void print_token(TokenType tk)
+{
+    printf("%s\n", type_names[tk]);
 }
 
 Token **Lexer(str *data, int *tknlen)
@@ -193,7 +200,7 @@ Token **Lexer(str *data, int *tknlen)
             }
             else
             {
-                push_token(&tkn, tknlen, &capacity, make_token(Logic, "="));
+                push_token(&tkn, tknlen, &capacity, make_token(Equal, "="));
             }
             break;
         case '"':
@@ -234,7 +241,11 @@ Token **Lexer(str *data, int *tknlen)
                     i++;
                     ach(ident, data->data[i]);
                 }
-                if (is_keyword(ident->data))
+                if (strcmp(ident->data, "true") == 0)
+                    push_token(&tkn, tknlen, &capacity, make_token(Bool, "true"));
+                else if (strcmp(ident->data, "false") == 0)
+                    push_token(&tkn, tknlen, &capacity, make_token(Bool, "false"));
+                else if (is_keyword(ident->data))
                     push_token(&tkn, tknlen, &capacity, make_token(KeyWord, ident->data));
                 else
                     push_token(&tkn, tknlen, &capacity, make_token(Ident, ident->data));
@@ -248,6 +259,10 @@ Token **Lexer(str *data, int *tknlen)
             }
             break;
         }
+    }
+    if (tkn[*tknlen - 1]->type != Line)
+    {
+        push_token(&tkn, tknlen, &capacity, make_token(Line, "\n"));
     }
 
     push_token(&tkn, tknlen, &capacity, make_token(Eof, "\n"));
