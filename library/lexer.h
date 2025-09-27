@@ -31,30 +31,12 @@ typedef struct
     char *data; // owned
 } Token;
 
+void free_lexer(Token **tokens, int len);
 Token **Lexer(str *data, int *tknlen);
 void parr(Token **arr, int n);
 void print_token(TokenType tk);
 
 #define TOKENTYPE_COUNT 19
-static const char *type_names[TOKENTYPE_COUNT] = {
-    "Expr",
-    "Logic",
-    "Cond",
-    "Int",
-    "Str",
-    "Bool",
-    "Ident",
-    "KeyWord",
-    "Comma",
-    "Equal",
-    "Colon",
-    "LParen",
-    "RParen",
-    "LBracket",
-    "RBracket",
-    "LBrace",
-    "RBrace",
-    "Line",
-    "Eof"};
+extern char *type_names[TOKENTYPE_COUNT];
 
 #endif // LEXER_H

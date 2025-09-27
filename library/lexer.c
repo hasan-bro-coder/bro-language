@@ -5,6 +5,27 @@
 #include <ctype.h>
 #include <string.h>
 
+char *type_names[TOKENTYPE_COUNT] = {
+    "Expr",
+    "Logic",
+    "Cond",
+    "Int",
+    "Str",
+    "Bool",
+    "Ident",
+    "KeyWord",
+    "Comma",
+    "Equal",
+    "Colon",
+    "LParen",
+    "RParen",
+    "LBracket",
+    "RBracket",
+    "LBrace",
+    "RBrace",
+    "Line",
+    "Eof"};
+
 Token *make_token(TokenType type, const char *data)
 {
     Token *s = (Token *)malloc(sizeof(Token));
@@ -36,7 +57,7 @@ void parr(Token **arr, int n)
 }
 
 /* keep both "func" and "fun" so either works */
-const char *KeyWords[] = {"if", "else", "elif", "loop", "func", "var", "end"};
+const char *KeyWords[] = {"if", "else", "elif", "loop", "func", "var", "set", "end"};
 const int KeyWordsCount = sizeof(KeyWords) / sizeof(KeyWords[0]);
 
 int is_keyword(const char *word)
@@ -51,6 +72,18 @@ int is_keyword(const char *word)
     return 0;
 }
 
+void free_lexer(Token **tokens, int len)
+{
+    for (int i = 0; i < len; i++)
+    {
+        if (tokens[i])
+        {
+            free(tokens[i]->data);
+            free(tokens[i]);
+        }
+    }
+    free(tokens);
+}
 /* push_token: grows the Token** array */
 static void push_token(Token ***arr_ptr, int *len_ptr, int *cap_ptr, Token *tk)
 {

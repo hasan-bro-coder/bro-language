@@ -5,19 +5,28 @@ DIST    = ./dist
 run: all
 	./main.exe
 
-main: main.o help.o lexer.o
-	$(CC) $(CFLAGS) $(DIST)/main.o $(DIST)/help.o $(DIST)/lexer.o -o main.exe
+main:
+	$(CC) main.c library/*.c  $(CFLAGS) -o main.exe
 
-main.o: main.c help.h lexer.h
-	$(CC) $(CFLAGS) -c main.c -o $(DIST)/main.o
+# main: main.o help.o lexer.o parser.o
+# 	$(CC) $(CFLAGS) $(DIST)/main.o $(DIST)/help.o $(DIST)/lexer.o $(DIST)/parser.o -o main.exe
 
-help.o: help.c help.h
-	$(CC) $(CFLAGS) -c help.c -o $(DIST)/help.o
+# main.o: main.c help.h lexer.h parser.h
+# 	$(CC) $(CFLAGS) -c main.c -o $(DIST)/main.o
 
-lexer.o: lexer.c lexer.h help.h
-	$(CC) $(CFLAGS) -c lexer.c -o $(DIST)/lexer.o
+# help.o: help.c help.h
+# 	$(CC) $(CFLAGS) -c help.c -o $(DIST)/help.o
+
+# lexer.o: lexer.c lexer.h help.h
+# 	$(CC) $(CFLAGS) -c lexer.c -o $(DIST)/lexer.o
+
+# parser.o: parser.c parser.h lexer.c lexer.h help.h
+# 	$(CC) $(CFLAGS) -c parser.c -o $(DIST)/parser.o
 
 all: main
+
+website:
+	emcc main.c help.c lexer.c parser.c -g -o ./web/src/backend/main.js -s EXPORTED_FUNCTIONS='["_main","_run","_Lexer","_malloc","_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","stringToUTF8"]' -s NO_EXIT_RUNTIME=1
 
 clean:
 	rm -f $(DIST)/*.o main.exe
