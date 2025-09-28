@@ -28,6 +28,18 @@ typedef enum
     NIL
 } ASTNodeType;
 
+typedef enum
+{
+    EQ,
+    GT,
+    LT,
+    GE,
+    LE,
+    NE,
+    AND,
+    OR
+} LogicalExpr;
+
 typedef struct ASTNode ASTNode;
 
 // --- Node Payload Structures ---
@@ -64,16 +76,9 @@ typedef struct
 
 typedef struct
 {
-    union
-    {
-        struct
-        {
-            char *op;
-            ASTNode *left;
-            ASTNode *right;
-        } logic;
-        bool bl;
-    } data;
+    LogicalExpr op;
+    ASTNode *left;
+    ASTNode *right;
 } Condition;
 
 typedef struct
@@ -110,6 +115,11 @@ typedef struct
     ASTNode *body;
 } FunDecl;
 
+typedef struct
+{
+    ASTNode *value;
+} Return;
+
 // ===== AST Node =====
 struct ASTNode
 {
@@ -122,6 +132,7 @@ struct ASTNode
         Condition condition;
         double number;
         char *string;
+        bool bol;
         char *ident;
         Array array;
         ArrayIndex arrayIndex;
@@ -131,6 +142,7 @@ struct ASTNode
         FunDecl fun_decl;
         Block block;
         bool null;
+        Return ret;
     } data;
 };
 
@@ -152,4 +164,4 @@ void print_ast(const ASTNode *node, int indent);
 // Free an AST tree - call this once after parsing
 void free_ast(ASTNode *node);
 
-#endif // PARSER_H
+#endif // PARSER_H;

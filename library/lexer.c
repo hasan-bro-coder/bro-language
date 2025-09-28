@@ -57,7 +57,7 @@ void parr(Token **arr, int n)
 }
 
 /* keep both "func" and "fun" so either works */
-const char *KeyWords[] = {"if", "else", "elif", "loop", "func", "var", "set", "end"};
+const char *KeyWords[] = {"if", "else", "elif", "loop", "func", "var", "set", "end", "return", "break"};
 const int KeyWordsCount = sizeof(KeyWords) / sizeof(KeyWords[0]);
 
 int is_keyword(const char *word)

@@ -26,7 +26,7 @@ main:
 all: main
 
 website:
-	emcc main.c help.c lexer.c parser.c -g -o ./web/src/backend/main.js -s EXPORTED_FUNCTIONS='["_main","_run","_Lexer","_malloc","_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","stringToUTF8"]' -s NO_EXIT_RUNTIME=1
+	emcc main.c library/*.c -o ./web/src/backend/main.js -s EXPORTED_FUNCTIONS='["_main","_run","_Lexer","_malloc","_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","stringToUTF8"]' -s NO_EXIT_RUNTIME=1
 
 clean:
 	rm -f $(DIST)/*.o main.exe
