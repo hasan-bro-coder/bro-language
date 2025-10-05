@@ -1,6 +1,5 @@
 #ifndef PARSER_H
 #define PARSER_H
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,7 +20,9 @@ typedef enum
     RETURN,
     CONDITION,
     BINARY,
-    LITERAL,
+    NUMBER,  // Changed from LITERAL
+    STRING,  // New type
+    BOOLEAN, // New type
     ARRAY,
     ARRAYINDEX,
     IDENT,
@@ -130,9 +131,9 @@ struct ASTNode
         Assign assign;
         Binary binary;
         Condition condition;
-        double number;
-        char *string;
-        bool bol;
+        double number; // For NUMBER type
+        char *string;  // For STRING type
+        bool boolean;  // For BOOLEAN type (renamed from 'bol')
         char *ident;
         Array array;
         ArrayIndex arrayIndex;
@@ -164,4 +165,4 @@ void print_ast(const ASTNode *node, int indent);
 // Free an AST tree - call this once after parsing
 void free_ast(ASTNode *node);
 
-#endif // PARSER_H;
+#endif // PARSER_H

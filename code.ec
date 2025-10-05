@@ -1,16 +1,16 @@
-hello i, 0
-#loop i < 1000000
-#  set i = i + 1
-#end
-#print i
+var i = 1
+loop i < 10
+  set i = i + 1
+end
+print i
 
 #func add a
 #  return a + 1
 #end
 #print [add i]
 #print "true"
-#var t = {0,1,2,{"1231","yoo"}}
-#var e = t[0] + 1
+#var t = {0 , 1 , 2 , {"1231","yoo"}}
+#var e = t[0][0] + 1
 #var i = 10
 #print i
 #var i = 0

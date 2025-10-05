@@ -1,4 +1,4 @@
-/* parser.c - corrected version (fixes dangling pointers, free bugs, printing) */
+/* parser.c - separated literal types version */
 
 #include "parser.h"
 #include "hashmap.h"
@@ -70,8 +70,8 @@ ASTNode make_binary(const char *op, ASTNode left, ASTNode right)
     node.data.binary.op = strdup(op ? op : "");
     if (!node.data.binary.op)
         fatal("out of memory");
-    node.data.binary.left = malloc(sizeof(ASTNode));
-    node.data.binary.right = malloc(sizeof(ASTNode));
+    node.data.binary.left = calloc(1, sizeof(ASTNode));
+    node.data.binary.right = calloc(1, sizeof(ASTNode));
     if (!node.data.binary.left || !node.data.binary.right)
         fatal("out of memory");
     *node.data.binary.left = left;
@@ -108,8 +108,8 @@ ASTNode make_condition(const char *op_s, ASTNode left, ASTNode right)
     else
         fatal("unknown logical operator");
 
-    node.data.condition.left = malloc(sizeof(ASTNode));
-    node.data.condition.right = malloc(sizeof(ASTNode));
+    node.data.condition.left = calloc(1, sizeof(ASTNode));
+    node.data.condition.right = calloc(1, sizeof(ASTNode));
     if (!node.data.condition.left || !node.data.condition.right)
         fatal("out of memory");
 
@@ -127,7 +127,7 @@ ASTNode parse_call();
 ASTNode parse_inner_call();
 ASTNode parse_array();
 
-/* parse_primary */
+/* parse_primary - now creates separate node types for literals */
 ASTNode parse_primary()
 {
     if (eof())
@@ -140,7 +140,6 @@ ASTNode parse_primary()
     if (tt == Ident)
     {
         tok = advance();
-
         ast.type = IDENT;
         ast.data.ident = strdup(tok->data ? tok->data : "");
         if (!ast.data.ident)
@@ -151,8 +150,7 @@ ASTNode parse_primary()
     if (tt == Int)
     {
         tok = advance();
-        ast.type = LITERAL;
-        ast.data.string = NULL;
+        ast.type = NUMBER;
         ast.data.number = strtod(tok->data, NULL);
         return ast;
     }
@@ -160,7 +158,7 @@ ASTNode parse_primary()
     if (tt == Str)
     {
         tok = advance();
-        ast.type = LITERAL;
+        ast.type = STRING;
         ast.data.string = strdup(tok->data ? tok->data : "");
         if (!ast.data.string)
             fatal("out of memory");
@@ -170,15 +168,15 @@ ASTNode parse_primary()
     if (tt == Bool)
     {
         tok = advance();
-        ast.type = LITERAL;
-        ast.data.bol = (strcmp(tok->data, "true") == 0);
+        ast.type = BOOLEAN;
+        ast.data.boolean = (strcmp(tok->data, "true") == 0);
         return ast;
     }
 
     if (tt == LParen)
     {
         advance();
-        ast = parse_array_idex();
+        ast = parse_condition_expr();
         expect(RParen);
         return ast;
     }
@@ -215,13 +213,16 @@ ASTNode parse_primary()
 /* left-associative operators */
 ASTNode parse_mul()
 {
-    ASTNode left = parse_primary();
+    ASTNode left = {0};
+    left = parse_array_idex();
+
     while (!eof() && peek()->type == Expr &&
            peek()->data &&
            (!strcmp(peek()->data, "*") || !strcmp(peek()->data, "/") || !strcmp(peek()->data, "%")))
     {
         Token *op_tok = advance();
-        ASTNode right = parse_primary();
+        ASTNode right = {0};
+        right = parse_array_idex();
         left = make_binary(op_tok->data, left, right);
     }
     return left;
@@ -229,13 +230,15 @@ ASTNode parse_mul()
 
 ASTNode parse_add()
 {
-    ASTNode left = parse_mul();
+    ASTNode left = {0};
+    left = parse_mul();
     while (!eof() && peek()->type == Expr &&
            peek()->data &&
            (!strcmp(peek()->data, "+") || !strcmp(peek()->data, "-")))
     {
         Token *op_tok = advance();
-        ASTNode right = parse_mul();
+        ASTNode right = {0};
+        right = parse_mul();
         left = make_binary(op_tok->data, left, right);
     }
     return left;
@@ -243,11 +246,13 @@ ASTNode parse_add()
 
 ASTNode parse_logic()
 {
-    ASTNode left = parse_add();
+    ASTNode left = {0};
+    left = parse_add();
     while (!eof() && peek()->type == Logic)
     {
         Token *op_tok = advance();
-        ASTNode right = parse_add();
+        ASTNode right = {0};
+        right = parse_add();
         left = make_condition(op_tok->data, left, right);
     }
     return left;
@@ -255,11 +260,13 @@ ASTNode parse_logic()
 
 ASTNode parse_condition_expr()
 {
-    ASTNode left = parse_logic();
+    ASTNode left = {0};
+    left = parse_logic();
     while (!eof() && peek()->type == Cond)
     {
         Token *op_tok = advance();
-        ASTNode right = parse_logic();
+        ASTNode right = {0};
+        right = parse_logic();
         left = make_condition(op_tok->data, left, right);
     }
     return left;
@@ -267,17 +274,17 @@ ASTNode parse_condition_expr()
 
 ASTNode parse_array_idex()
 {
-    ASTNode left = parse_condition_expr();
+    ASTNode left = parse_primary();
     while (!eof() && peek()->type == LBracket)
     {
         advance(); /* consume '[' */
-        ASTNode index_node = parse_condition_expr();
+        ASTNode index_node = parse_add();
         expect(RBracket);
 
         ASTNode ast = {0};
         ast.type = ARRAYINDEX;
-        ast.data.arrayIndex.ident = malloc(sizeof(ASTNode));
-        ast.data.arrayIndex.index = malloc(sizeof(ASTNode));
+        ast.data.arrayIndex.ident = calloc(1, sizeof(ASTNode));
+        ast.data.arrayIndex.index = calloc(1, sizeof(ASTNode));
         if (!ast.data.arrayIndex.ident || !ast.data.arrayIndex.index)
             fatal("out of memory");
         *ast.data.arrayIndex.ident = left;
@@ -291,7 +298,7 @@ ASTNode parse_array_idex()
 ASTNode parse_array()
 {
     int cap = 8, count = 0;
-    ASTNode **value = malloc(sizeof(ASTNode *) * cap);
+    ASTNode **value = calloc(1, sizeof(ASTNode *) * cap);
     if (!value)
         fatal("out of memory");
 
@@ -301,6 +308,7 @@ ASTNode parse_array()
         {
             cap *= 2;
             ASTNode **tmp = realloc(value, sizeof(ASTNode *) * cap);
+            memset(tmp + cap / 2, 0, sizeof(ASTNode *) * (cap / 2));
             if (!tmp)
             {
                 for (int j = 0; j < count; ++j)
@@ -314,7 +322,7 @@ ASTNode parse_array()
             value = tmp;
         }
 
-        ASTNode *a = malloc(sizeof(ASTNode));
+        ASTNode *a = calloc(1, sizeof(ASTNode));
         if (!a)
         {
             for (int j = 0; j < count; ++j)
@@ -325,7 +333,7 @@ ASTNode parse_array()
             free(value);
             fatal("out of memory");
         }
-        *a = parse_array_idex();
+        *a = parse_condition_expr();
         value[count++] = a;
 
         if (!eof() && peek()->type != RBrace)
@@ -349,10 +357,8 @@ ASTNode parse_call()
         fatal("out of memory");
 
     int cap = 8, count = 0;
-    ASTNode **args = malloc(sizeof(ASTNode *) * cap);
-    if (args)
-        memset(args, 0, sizeof(ASTNode *) * cap);
-    else
+    ASTNode **args = calloc(1, sizeof(ASTNode *) * cap);
+    if (!args)
         fatal("out of memory");
 
     while (!eof() && peek()->type != Line)
@@ -361,7 +367,7 @@ ASTNode parse_call()
         {
             cap *= 2;
             ASTNode **tmp = realloc(args, sizeof(ASTNode *) * cap);
-            memset(tmp, 0, sizeof(ASTNode *) * cap);
+            memset(tmp + cap / 2, 0, sizeof(ASTNode *) * (cap / 2));
             if (!tmp)
             {
                 for (int j = 0; j < count; ++j)
@@ -374,8 +380,7 @@ ASTNode parse_call()
             }
             args = tmp;
         }
-        ASTNode *a = malloc(sizeof(ASTNode));
-        memset(a, 0, sizeof(ASTNode));
+        ASTNode *a = calloc(1, sizeof(ASTNode));
         if (!a)
         {
             for (int j = 0; j < count; ++j)
@@ -386,7 +391,7 @@ ASTNode parse_call()
             free(args);
             fatal("out of memory");
         }
-        *a = parse_array_idex();
+        *a = parse_condition_expr();
         args[count++] = a;
         if (!eof() && peek()->type != Line)
             expect(Comma);
@@ -410,12 +415,8 @@ ASTNode parse_inner_call()
         fatal("out of memory");
 
     int cap = 8, count = 0;
-    ASTNode **args = malloc(sizeof(ASTNode *) * cap);
-    if (args)
-    {
-        memset(args, 0, sizeof(ASTNode *) * cap);
-    }
-    else
+    ASTNode **args = calloc(1, sizeof(ASTNode *) * cap);
+    if (!args)
         fatal("out of memory");
 
     while (!eof() && peek()->type != RBracket)
@@ -424,6 +425,7 @@ ASTNode parse_inner_call()
         {
             cap *= 2;
             ASTNode **tmp = realloc(args, sizeof(ASTNode *) * cap);
+            memset(tmp + cap / 2, 0, sizeof(ASTNode *) * (cap / 2));
             if (!tmp)
             {
                 for (int j = 0; j < count; ++j)
@@ -436,8 +438,7 @@ ASTNode parse_inner_call()
             }
             args = tmp;
         }
-        ASTNode *a = malloc(sizeof(ASTNode));
-        memset(a, 0, sizeof(ASTNode));
+        ASTNode *a = calloc(1, sizeof(ASTNode));
         if (!a)
         {
             for (int j = 0; j < count; ++j)
@@ -448,7 +449,7 @@ ASTNode parse_inner_call()
             free(args);
             fatal("out of memory");
         }
-        *a = parse_array_idex();
+        *a = parse_condition_expr();
         args[count++] = a;
         if (!eof() && peek()->type != RBracket)
             expect(Comma);
@@ -472,10 +473,10 @@ ASTNode parse_var()
         fatal("out of memory");
     expect(Equal);
 
-    ASTNode *value = malloc(sizeof(ASTNode));
+    ASTNode *value = calloc(1, sizeof(ASTNode));
     if (!value)
         fatal("out of memory");
-    *value = parse_array_idex();
+    *value = parse_condition_expr();
 
     ASTNode node;
     memset(&node, 0, sizeof(ASTNode));
@@ -494,10 +495,10 @@ ASTNode parse_set()
         fatal("out of memory");
     expect(Equal);
 
-    ASTNode *value = malloc(sizeof(ASTNode));
+    ASTNode *value = calloc(1, sizeof(ASTNode));
     if (!value)
         fatal("out of memory");
-    *value = parse_array_idex();
+    *value = parse_condition_expr();
 
     ASTNode node;
     memset(&node, 0, sizeof(ASTNode));
@@ -510,7 +511,7 @@ ASTNode parse_set()
 ASTNode parse_block()
 {
     int cap = 8, count = 0;
-    ASTNode **stmts = malloc(sizeof(ASTNode *) * cap);
+    ASTNode **stmts = calloc(1, sizeof(ASTNode *) * cap);
     if (!stmts)
         fatal("out of memory");
 
@@ -520,6 +521,7 @@ ASTNode parse_block()
         {
             cap *= 2;
             ASTNode **tmp = realloc(stmts, sizeof(ASTNode *) * cap);
+            memset(tmp + cap / 2, 0, sizeof(ASTNode *) * (cap / 2));
             if (!tmp)
             {
                 for (int j = 0; j < count; ++j)
@@ -533,7 +535,7 @@ ASTNode parse_block()
             stmts = tmp;
         }
 
-        ASTNode *s = malloc(sizeof(ASTNode));
+        ASTNode *s = calloc(1, sizeof(ASTNode));
         if (!s)
         {
             for (int j = 0; j < count; ++j)
@@ -570,12 +572,12 @@ ASTNode parse_block()
 ASTNode parse_if()
 {
     advance(); /* if */
-    ASTNode *cond = malloc(sizeof(ASTNode));
+    ASTNode *cond = calloc(1, sizeof(ASTNode));
     if (!cond)
         fatal("out of memory");
-    *cond = parse_array_idex();
+    *cond = parse_condition_expr();
     expect(Line);
-    ASTNode *thenb = malloc(sizeof(ASTNode));
+    ASTNode *thenb = calloc(1, sizeof(ASTNode));
     if (!thenb)
         fatal("out of memory");
     *thenb = parse_block();
@@ -584,7 +586,7 @@ ASTNode parse_if()
     if (!eof() && match(KeyWord, "else"))
     {
         advance();
-        elseb = malloc(sizeof(ASTNode));
+        elseb = calloc(1, sizeof(ASTNode));
         if (!elseb)
             fatal("out of memory");
         *elseb = parse_block();
@@ -602,12 +604,12 @@ ASTNode parse_if()
 ASTNode parse_loop()
 {
     advance(); /* loop */
-    ASTNode *cond = malloc(sizeof(ASTNode));
+    ASTNode *cond = calloc(1, sizeof(ASTNode));
     if (!cond)
         fatal("out of memory");
-    *cond = parse_array_idex();
+    *cond = parse_condition_expr();
     expect(Line);
-    ASTNode *body = malloc(sizeof(ASTNode));
+    ASTNode *body = calloc(1, sizeof(ASTNode));
     if (!body)
         fatal("out of memory");
     *body = parse_block();
@@ -623,7 +625,7 @@ ASTNode parse_loop()
 char **parse_args(int *arg_count)
 {
     int cap = 8, count = 0;
-    char **args = malloc(sizeof(char *) * cap);
+    char **args = calloc(1, sizeof(char *) * cap);
     if (!args)
         fatal("out of memory");
 
@@ -633,6 +635,7 @@ char **parse_args(int *arg_count)
         {
             cap *= 2;
             char **tmp = realloc(args, sizeof(char *) * cap);
+            memset(tmp + cap / 2, 0, sizeof(ASTNode *) * (cap / 2));
             if (!tmp)
             {
                 for (int j = 0; j < count; ++j)
@@ -667,7 +670,7 @@ ASTNode parse_func()
         fatal("out of memory");
     int arg_count = 0;
     char **args = parse_args(&arg_count);
-    ASTNode *body = malloc(sizeof(ASTNode));
+    ASTNode *body = calloc(1, sizeof(ASTNode));
     if (!body)
         fatal("out of memory");
     *body = parse_block();
@@ -706,19 +709,18 @@ ASTNode parse_stmt()
     if (match(KeyWord, "return"))
     {
         advance();
-        ASTNode node;
-        memset(&node, 0, sizeof(ASTNode));
+        ASTNode node = {0};
         node.type = RETURN;
-        ASTNode *r = malloc(sizeof(ASTNode));
+        ASTNode *r = calloc(1, sizeof(ASTNode));
         if (!r)
             fatal("out of memory");
-        *r = parse_array_idex();
+        *r = parse_condition_expr();
         node.data.ret.value = r;
         expect(Line);
         return node;
     }
 
-    return parse_array_idex();
+    return parse_condition_expr();
 }
 
 /* Parse entire program as a block */
@@ -729,10 +731,8 @@ ASTNode parse_program(Token **tokens, int len)
     parser.cursor = 0;
 
     int cap = 8, count = 0;
-    ASTNode **stmts = malloc(sizeof(ASTNode *) * cap);
-    if (stmts)
-        memset(stmts, 0, sizeof(ASTNode *) * cap);
-    else
+    ASTNode **stmts = calloc(1, sizeof(ASTNode *) * cap);
+    if (!stmts)
         fatal("out of memory");
 
     while (!eof())
@@ -741,7 +741,7 @@ ASTNode parse_program(Token **tokens, int len)
         {
             cap *= 2;
             ASTNode **tmp = realloc(stmts, sizeof(ASTNode *) * cap);
-            memset(tmp, 0, sizeof(ASTNode *) * cap);
+            memset(tmp + cap / 2, 0, sizeof(ASTNode *) * (cap / 2));
             if (!tmp)
             {
                 for (int j = 0; j < count; ++j)
@@ -754,8 +754,7 @@ ASTNode parse_program(Token **tokens, int len)
             }
             stmts = tmp;
         }
-        ASTNode *s = malloc(sizeof(ASTNode));
-        memset(s, 0, sizeof(ASTNode));
+        ASTNode *s = calloc(1, sizeof(ASTNode));
         if (!s)
             fatal("out of memory");
         *s = parse_stmt();
@@ -766,7 +765,6 @@ ASTNode parse_program(Token **tokens, int len)
     }
 
     ASTNode node = {0};
-    // memset(&node, 0, sizeof(ASTNode));
     node.type = PROGRAM;
     node.data.block.statements = stmts;
     node.data.block.stmt_count = count;
@@ -869,9 +867,17 @@ void free_ast(ASTNode *node)
         }
         break;
 
-    case LITERAL:
-        if (node->data.string != NULL && node->data.string != 0)
+    case STRING:
+        if (node->data.string)
             free(node->data.string);
+        break;
+
+    case NUMBER:
+        /* number is a double, no memory to free */
+        break;
+
+    case BOOLEAN:
+        /* boolean is a bool, no memory to free */
         break;
 
     case IDENT:
@@ -942,13 +948,20 @@ void free_ast(ASTNode *node)
         break;
 
     case RETURN:
+        if (node->data.ret.value)
+        {
+            free_ast(node->data.ret.value);
+            free(node->data.ret.value);
+        }
+        break;
+
     case NIL:
     default:
         break;
     }
 }
 
-/* Pretty print AST */
+/* Pretty print AST - updated for separate literal types */
 void print_ast(const ASTNode *node, int indent)
 {
     if (!node)
@@ -1015,19 +1028,16 @@ void print_ast(const ASTNode *node, int indent)
         print_ast(node->data.condition.right, indent + 1);
         break;
 
-    case LITERAL:
-        if (node->data.string != NULL && node->data.string != 0)
-        {
-            printf("String \"%s\"\n", node->data.string);
-        }
-        else
-        {
-            printf("Number %.2f\n", node->data.number);
-        }
-        // else
-        // {
-        //     printf("Bool %s\n", node->data.bol ? "true" : "false");
-        // }
+    case NUMBER:
+        printf("Number %.2f\n", node->data.number);
+        break;
+
+    case STRING:
+        printf("String \"%s\"\n", node->data.string ? node->data.string : "(null)");
+        break;
+
+    case BOOLEAN:
+        printf("Boolean %s\n", node->data.boolean ? "true" : "false");
         break;
 
     case IDENT:
@@ -1084,4 +1094,4 @@ void print_ast(const ASTNode *node, int indent)
         printf("Unknown node type: %d\n", node->type);
         break;
     }
-};
+}

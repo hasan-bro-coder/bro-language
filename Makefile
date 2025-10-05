@@ -1,11 +1,12 @@
-CC      = clang
-CFLAGS  = -Wall -Wextra -g -fsanitize=address
+CC      = gcc
+CFLAGS  = -Wall -Wextra -g
 DIST    = ./dist
 
 run: all
 	./main.exe
 
 test:
+	$(CC) main.c library/*.c -g -o main.exe
 	valgrind -s --tool=memcheck ./main.exe
 
 main:
