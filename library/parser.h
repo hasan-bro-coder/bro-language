@@ -70,7 +70,7 @@ typedef struct
 
 typedef struct
 {
-    char *ident;
+    ASTNode *ident;
     ASTNode *index;
 } ArrayIndex;
 

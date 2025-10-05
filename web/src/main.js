@@ -6,17 +6,12 @@ import { javascript } from "@codemirror/lang-javascript";
 
 // Create initial document
 const startDoc = `var i = 0
-print i+2
-if i < 0
-  print "i is less then 0"
+loop i < 1000000
+ set i = i + 1
 end
-loop i < 10
-  set i = 1
-end
-func add a
-  return a + 1
-end
-print [add i]`;
+
+print i
+`;
 // Configure the editor state
 let myTheme = EditorView.theme(
   {

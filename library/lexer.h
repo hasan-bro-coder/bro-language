@@ -32,7 +32,7 @@ typedef struct
 } Token;
 
 void free_lexer(Token **tokens, int len);
-Token **Lexer(str *data, int *tknlen);
+Token **Lexer(char *data, int len, int *tknlen);
 void parr(Token **arr, int n);
 void print_token(TokenType tk);
 

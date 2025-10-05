@@ -26,6 +26,9 @@ char *type_names[TOKENTYPE_COUNT] = {
     "Line",
     "Eof"};
 
+const char *KeyWords[] = {"if", "else", "elif", "loop", "func", "var", "set", "end", "return", "break"};
+const int KeyWordsCount = sizeof(KeyWords) / sizeof(KeyWords[0]);
+
 Token *make_token(TokenType type, const char *data)
 {
     Token *s = (Token *)malloc(sizeof(Token));
@@ -56,10 +59,6 @@ void parr(Token **arr, int n)
     }
 }
 
-/* keep both "func" and "fun" so either works */
-const char *KeyWords[] = {"if", "else", "elif", "loop", "func", "var", "set", "end", "return", "break"};
-const int KeyWordsCount = sizeof(KeyWords) / sizeof(KeyWords[0]);
-
 int is_keyword(const char *word)
 {
     for (int i = 0; i < KeyWordsCount; i++)
@@ -84,7 +83,6 @@ void free_lexer(Token **tokens, int len)
     }
     free(tokens);
 }
-/* push_token: grows the Token** array */
 static void push_token(Token ***arr_ptr, int *len_ptr, int *cap_ptr, Token *tk)
 {
     if (*len_ptr >= *cap_ptr)
@@ -107,7 +105,7 @@ void print_token(TokenType tk)
     printf("%s\n", type_names[tk]);
 }
 
-Token **Lexer(str *data, int *tknlen)
+Token **Lexer(char *data, int len, int *tknlen)
 {
     int capacity = 32;
     Token **tkn = (Token **)malloc(capacity * sizeof(Token *));
@@ -117,14 +115,10 @@ Token **Lexer(str *data, int *tknlen)
         exit(EXIT_FAILURE);
     }
     *tknlen = 0;
-
-    int code_on_line = 0; // Track if line has any real tokens
-
-    for (int i = 0; i < data->len; i++)
+    int code_on_line = 0;
+    for (int i = 0; i < len; i++)
     {
-        char c = data->data[i];
-
-        /* newline handling */
+        char c = data[i];
         if (c == '\n')
         {
             if (code_on_line)
@@ -134,12 +128,8 @@ Token **Lexer(str *data, int *tknlen)
             }
             continue;
         }
-
-        /* skip other whitespace */
         if (c == ' ' || c == '\t' || c == '\r')
             continue;
-
-        /* real code starts here */
         code_on_line = 1;
 
         switch (c)
@@ -187,12 +177,11 @@ Token **Lexer(str *data, int *tknlen)
             push_token(&tkn, tknlen, &capacity, make_token(Cond, "|"));
             break;
         case '#':
-            /* comment until newline or EOF */
-            while (i < data->len && data->data[i] != '\n')
+            while (i < len && data[i] != '\n')
                 i++;
             break;
         case '>':
-            if (i + 1 < data->len && data->data[i + 1] == '=')
+            if (i + 1 < len && data[i + 1] == '=')
             {
                 push_token(&tkn, tknlen, &capacity, make_token(Logic, ">="));
                 i++;
@@ -203,7 +192,7 @@ Token **Lexer(str *data, int *tknlen)
             }
             break;
         case '<':
-            if (i + 1 < data->len && data->data[i + 1] == '=')
+            if (i + 1 < len && data[i + 1] == '=')
             {
                 push_token(&tkn, tknlen, &capacity, make_token(Logic, "<="));
                 i++;
@@ -214,7 +203,7 @@ Token **Lexer(str *data, int *tknlen)
             }
             break;
         case '!':
-            if (i + 1 < data->len && data->data[i + 1] == '=')
+            if (i + 1 < len && data[i + 1] == '=')
             {
                 push_token(&tkn, tknlen, &capacity, make_token(Logic, "!="));
                 i++;
@@ -226,7 +215,7 @@ Token **Lexer(str *data, int *tknlen)
             break;
 
         case '=':
-            if (i + 1 < data->len && data->data[i + 1] == '=')
+            if (i + 1 < len && data[i + 1] == '=')
             {
                 push_token(&tkn, tknlen, &capacity, make_token(Logic, "=="));
                 i++;
@@ -239,13 +228,13 @@ Token **Lexer(str *data, int *tknlen)
         case '"':
         {
             str *string = cstr(16);
-            while (i + 1 < data->len && data->data[i + 1] != '"')
+            while (i + 1 < len && data[i + 1] != '"')
             {
                 i++;
-                ach(string, data->data[i]);
+                ach(string, data[i]);
             }
-            if (i + 1 < data->len && data->data[i + 1] == '"')
-                i++; /* skip closing quote */
+            if (i + 1 < len && data[i + 1] == '"')
+                i++;
             push_token(&tkn, tknlen, &capacity, make_token(Str, string->data));
             rstr(string);
             break;
@@ -255,10 +244,10 @@ Token **Lexer(str *data, int *tknlen)
             {
                 str *num = cstr(16);
                 ach(num, c);
-                while (i + 1 < data->len && isdigit((unsigned char)data->data[i + 1]))
+                while (i + 1 < len && isdigit((unsigned char)data[i + 1]))
                 {
                     i++;
-                    ach(num, data->data[i]);
+                    ach(num, data[i]);
                 }
                 push_token(&tkn, tknlen, &capacity, make_token(Int, num->data));
                 rstr(num);
@@ -268,11 +257,11 @@ Token **Lexer(str *data, int *tknlen)
             {
                 str *ident = cstr(16);
                 ach(ident, c);
-                while (i + 1 < data->len &&
-                       (isalnum((unsigned char)data->data[i + 1]) || data->data[i + 1] == '_'))
+                while (i + 1 < len &&
+                       (isalnum((unsigned char)data[i + 1]) || data[i + 1] == '_'))
                 {
                     i++;
-                    ach(ident, data->data[i]);
+                    ach(ident, data[i]);
                 }
                 if (strcmp(ident->data, "true") == 0)
                     push_token(&tkn, tknlen, &capacity, make_token(Bool, "true"));
@@ -287,7 +276,7 @@ Token **Lexer(str *data, int *tknlen)
             }
             else
             {
-                fprintf(stderr, "LEXER: Unknown character '%c' at %d\n", data->data[i], i);
+                fprintf(stderr, "LEXER: Unknown character '%c' at %d\n", data[i], i);
                 exit(EXIT_FAILURE);
             }
             break;

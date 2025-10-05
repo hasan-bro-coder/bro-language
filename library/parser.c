@@ -122,6 +122,7 @@ ASTNode make_condition(const char *op_s, ASTNode left, ASTNode right)
 ASTNode parse_primary();
 ASTNode parse_stmt();
 ASTNode parse_condition_expr();
+ASTNode parse_array_idex();
 ASTNode parse_call();
 ASTNode parse_inner_call();
 ASTNode parse_array();
@@ -139,27 +140,6 @@ ASTNode parse_primary()
     if (tt == Ident)
     {
         tok = advance();
-
-        if (!eof() && peek()->type == LBracket)
-        {
-            advance(); /* consume '[' */
-            ASTNode index_node = {0};
-            index_node = parse_condition_expr();
-
-            expect(RBracket);
-
-            ASTNode *index_ptr = malloc(sizeof(ASTNode));
-            if (!index_ptr)
-                fatal("out of memory");
-            *index_ptr = index_node;
-
-            ast.type = ARRAYINDEX;
-            ast.data.arrayIndex.ident = strdup(tok->data ? tok->data : "");
-            if (!ast.data.arrayIndex.ident)
-                fatal("out of memory");
-            ast.data.arrayIndex.index = index_ptr;
-            return ast;
-        }
 
         ast.type = IDENT;
         ast.data.ident = strdup(tok->data ? tok->data : "");
@@ -198,7 +178,7 @@ ASTNode parse_primary()
     if (tt == LParen)
     {
         advance();
-        ast = parse_condition_expr();
+        ast = parse_array_idex();
         expect(RParen);
         return ast;
     }
@@ -285,6 +265,29 @@ ASTNode parse_condition_expr()
     return left;
 }
 
+ASTNode parse_array_idex()
+{
+    ASTNode left = parse_condition_expr();
+    while (!eof() && peek()->type == LBracket)
+    {
+        advance(); /* consume '[' */
+        ASTNode index_node = parse_condition_expr();
+        expect(RBracket);
+
+        ASTNode ast = {0};
+        ast.type = ARRAYINDEX;
+        ast.data.arrayIndex.ident = malloc(sizeof(ASTNode));
+        ast.data.arrayIndex.index = malloc(sizeof(ASTNode));
+        if (!ast.data.arrayIndex.ident || !ast.data.arrayIndex.index)
+            fatal("out of memory");
+        *ast.data.arrayIndex.ident = left;
+        *ast.data.arrayIndex.index = index_node;
+
+        left = ast; /* Update left to support multiple indexing */
+    }
+    return left;
+}
+
 ASTNode parse_array()
 {
     int cap = 8, count = 0;
@@ -300,7 +303,6 @@ ASTNode parse_array()
             ASTNode **tmp = realloc(value, sizeof(ASTNode *) * cap);
             if (!tmp)
             {
-                /* free allocated children so far */
                 for (int j = 0; j < count; ++j)
                 {
                     free_ast(value[j]);
@@ -323,7 +325,7 @@ ASTNode parse_array()
             free(value);
             fatal("out of memory");
         }
-        *a = parse_condition_expr();
+        *a = parse_array_idex();
         value[count++] = a;
 
         if (!eof() && peek()->type != RBrace)
@@ -348,7 +350,9 @@ ASTNode parse_call()
 
     int cap = 8, count = 0;
     ASTNode **args = malloc(sizeof(ASTNode *) * cap);
-    if (!args)
+    if (args)
+        memset(args, 0, sizeof(ASTNode *) * cap);
+    else
         fatal("out of memory");
 
     while (!eof() && peek()->type != Line)
@@ -357,6 +361,7 @@ ASTNode parse_call()
         {
             cap *= 2;
             ASTNode **tmp = realloc(args, sizeof(ASTNode *) * cap);
+            memset(tmp, 0, sizeof(ASTNode *) * cap);
             if (!tmp)
             {
                 for (int j = 0; j < count; ++j)
@@ -370,6 +375,7 @@ ASTNode parse_call()
             args = tmp;
         }
         ASTNode *a = malloc(sizeof(ASTNode));
+        memset(a, 0, sizeof(ASTNode));
         if (!a)
         {
             for (int j = 0; j < count; ++j)
@@ -380,7 +386,7 @@ ASTNode parse_call()
             free(args);
             fatal("out of memory");
         }
-        *a = parse_condition_expr();
+        *a = parse_array_idex();
         args[count++] = a;
         if (!eof() && peek()->type != Line)
             expect(Comma);
@@ -405,7 +411,11 @@ ASTNode parse_inner_call()
 
     int cap = 8, count = 0;
     ASTNode **args = malloc(sizeof(ASTNode *) * cap);
-    if (!args)
+    if (args)
+    {
+        memset(args, 0, sizeof(ASTNode *) * cap);
+    }
+    else
         fatal("out of memory");
 
     while (!eof() && peek()->type != RBracket)
@@ -427,6 +437,7 @@ ASTNode parse_inner_call()
             args = tmp;
         }
         ASTNode *a = malloc(sizeof(ASTNode));
+        memset(a, 0, sizeof(ASTNode));
         if (!a)
         {
             for (int j = 0; j < count; ++j)
@@ -437,7 +448,7 @@ ASTNode parse_inner_call()
             free(args);
             fatal("out of memory");
         }
-        *a = parse_condition_expr();
+        *a = parse_array_idex();
         args[count++] = a;
         if (!eof() && peek()->type != RBracket)
             expect(Comma);
@@ -464,7 +475,7 @@ ASTNode parse_var()
     ASTNode *value = malloc(sizeof(ASTNode));
     if (!value)
         fatal("out of memory");
-    *value = parse_condition_expr();
+    *value = parse_array_idex();
 
     ASTNode node;
     memset(&node, 0, sizeof(ASTNode));
@@ -486,7 +497,7 @@ ASTNode parse_set()
     ASTNode *value = malloc(sizeof(ASTNode));
     if (!value)
         fatal("out of memory");
-    *value = parse_condition_expr();
+    *value = parse_array_idex();
 
     ASTNode node;
     memset(&node, 0, sizeof(ASTNode));
@@ -562,7 +573,7 @@ ASTNode parse_if()
     ASTNode *cond = malloc(sizeof(ASTNode));
     if (!cond)
         fatal("out of memory");
-    *cond = parse_condition_expr();
+    *cond = parse_array_idex();
     expect(Line);
     ASTNode *thenb = malloc(sizeof(ASTNode));
     if (!thenb)
@@ -594,7 +605,7 @@ ASTNode parse_loop()
     ASTNode *cond = malloc(sizeof(ASTNode));
     if (!cond)
         fatal("out of memory");
-    *cond = parse_condition_expr();
+    *cond = parse_array_idex();
     expect(Line);
     ASTNode *body = malloc(sizeof(ASTNode));
     if (!body)
@@ -675,8 +686,7 @@ ASTNode parse_stmt()
 {
     if (eof())
     {
-        ASTNode nil;
-        memset(&nil, 0, sizeof(ASTNode));
+        ASTNode nil = {0};
         nil.type = NIL;
         return nil;
     }
@@ -702,13 +712,13 @@ ASTNode parse_stmt()
         ASTNode *r = malloc(sizeof(ASTNode));
         if (!r)
             fatal("out of memory");
-        *r = parse_condition_expr();
+        *r = parse_array_idex();
         node.data.ret.value = r;
         expect(Line);
         return node;
     }
 
-    return parse_condition_expr();
+    return parse_array_idex();
 }
 
 /* Parse entire program as a block */
@@ -722,7 +732,7 @@ ASTNode parse_program(Token **tokens, int len)
     ASTNode **stmts = malloc(sizeof(ASTNode *) * cap);
     if (stmts)
         memset(stmts, 0, sizeof(ASTNode *) * cap);
-    if (!stmts)
+    else
         fatal("out of memory");
 
     while (!eof())
@@ -731,6 +741,7 @@ ASTNode parse_program(Token **tokens, int len)
         {
             cap *= 2;
             ASTNode **tmp = realloc(stmts, sizeof(ASTNode *) * cap);
+            memset(tmp, 0, sizeof(ASTNode *) * cap);
             if (!tmp)
             {
                 for (int j = 0; j < count; ++j)
@@ -744,6 +755,7 @@ ASTNode parse_program(Token **tokens, int len)
             stmts = tmp;
         }
         ASTNode *s = malloc(sizeof(ASTNode));
+        memset(s, 0, sizeof(ASTNode));
         if (!s)
             fatal("out of memory");
         *s = parse_stmt();
@@ -804,7 +816,8 @@ void free_ast(ASTNode *node)
 
     case ARRAYINDEX:
         if (node->data.arrayIndex.ident)
-            free(node->data.arrayIndex.ident);
+            free_ast(node->data.arrayIndex.ident);
+        free(node->data.arrayIndex.ident);
         if (node->data.arrayIndex.index)
         {
             free_ast(node->data.arrayIndex.index);
@@ -976,7 +989,8 @@ void print_ast(const ASTNode *node, int indent)
         printf("ArrayIndex\n");
         for (int i = 0; i < indent + 1; i++)
             printf("  ");
-        printf("Array: %s\n", node->data.arrayIndex.ident ? node->data.arrayIndex.ident : "(null)");
+        printf("Array:\n");
+        print_ast(node->data.arrayIndex.ident, indent + 2);
         for (int i = 0; i < indent + 1; i++)
             printf("  ");
         printf("Index:\n");

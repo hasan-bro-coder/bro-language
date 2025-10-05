@@ -562,21 +562,29 @@ char *readfile(char *name)
         fprintf(stderr, "cannot open %s\n", name);
         exit(1);
     }
-    char buf[512];
-    str *data = cstr(1024);
-    while (fgets(buf, sizeof(buf), f))
-        astr(data, buf);
+    fseek(f, 0, SEEK_END);
+    long length = ftell(f);
+    fseek(f, 0, SEEK_SET);
+
+    char *data = malloc(length + 1);
+    if (!data)
+    {
+        fprintf(stderr, "Memory allocation failed\n");
+        fclose(f);
+        exit(1);
+    }
+
+    fread(data, 1, length, f);
+    data[length] = '\0';
     fclose(f);
-    return data->data;
+    return data;
 }
 
 void run(char *code)
 {
-    str *data = cstr(100);
-    astr(data, code);
     int len = 0;
     printf("Tokens:\n");
-    Token **tokens = Lexer(data, &len);
+    Token **tokens = Lexer(code, strlen(code), &len);
     if (!tokens)
     {
         fprintf(stderr, "Lexer failed");
@@ -587,11 +595,10 @@ void run(char *code)
     ASTNode ast = {0};
     ast = parse_program(tokens, len);
     print_ast(&ast, 0);
-    printf("\nEVAL:\n");
-    interpret(&ast);
+    // printf("\nEVAL:\n");
+    // interpret(&ast);
     free_ast(&ast);
     free_lexer(tokens, len);
-    rstr(data);
 }
 
 int main()

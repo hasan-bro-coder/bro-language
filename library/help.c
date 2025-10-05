@@ -45,11 +45,3 @@ void astr(str *s, const char *src)
     strcpy(s->data + s->len, src);
     s->len += src_len;
 }
-
-// void parr(str **arr, int n) {
-//     for (int i = 0; i < n; ++i) {
-//         if (arr[i] && arr[i]->data) {
-//             printf("%s\n", arr[i]->data);
-//         }
-//     }
-// }

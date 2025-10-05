@@ -1,9 +1,12 @@
-CC      = gcc
-CFLAGS  = -Wall -Wextra -g
+CC      = clang
+CFLAGS  = -Wall -Wextra -g -fsanitize=address
 DIST    = ./dist
 
 run: all
 	./main.exe
+
+test:
+	valgrind -s --tool=memcheck ./main.exe
 
 main:
 	$(CC) main.c library/*.c  $(CFLAGS) -o main.exe
@@ -26,7 +29,7 @@ main:
 all: main
 
 website:
-	emcc main.c library/*.c -o ./web/src/backend/main.js -s EXPORTED_FUNCTIONS='["_main","_run","_Lexer","_malloc","_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","stringToUTF8"]' -s NO_EXIT_RUNTIME=1
+	emcc main.c library/*.c -o ./web/src/backend/main.js -s EXPORTED_FUNCTIONS='["_main","_run","_Lexer","_malloc","_free"]' -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","stringToUTF8"]' -s NO_EXIT_RUNTIME=1  -s ALLOW_MEMORY_GROWTH=1
 
 clean:
 	rm -f $(DIST)/*.o main.exe
