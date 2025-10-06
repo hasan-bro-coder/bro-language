@@ -138,13 +138,33 @@ Token **Lexer(char *data, int len, int *tknlen)
             push_token(&tkn, tknlen, &capacity, make_token(Expr, "+"));
             break;
         case '-':
-            push_token(&tkn, tknlen, &capacity, make_token(Expr, "-"));
+            if (i + 1 < len && isdigit((unsigned char)data[i + 1]))
+            {
+                str *num = cstr(16);
+                // ach(num, '-');
+                ach(num, c);
+                while (i + 1 < len && isdigit((unsigned char)data[i + 1]))
+                {
+                    i++;
+                    ach(num, data[i]);
+                }
+                push_token(&tkn, tknlen, &capacity, make_token(Int, num->data));
+                rstr(num);
+                break;
+            }
+            else
+            {
+                push_token(&tkn, tknlen, &capacity, make_token(Expr, "-"));
+            }
             break;
         case '*':
             push_token(&tkn, tknlen, &capacity, make_token(Expr, "*"));
             break;
         case '/':
             push_token(&tkn, tknlen, &capacity, make_token(Expr, "/"));
+            break;
+        case '%':
+            push_token(&tkn, tknlen, &capacity, make_token(Expr, "%"));
             break;
         case ',':
             push_token(&tkn, tknlen, &capacity, make_token(Comma, ","));
@@ -179,6 +199,7 @@ Token **Lexer(char *data, int len, int *tknlen)
         case '#':
             while (i < len && data[i] != '\n')
                 i++;
+            code_on_line = 0;
             break;
         case '>':
             if (i + 1 < len && data[i + 1] == '=')

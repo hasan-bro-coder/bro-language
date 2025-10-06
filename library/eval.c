@@ -934,19 +934,77 @@ EvalResult eval(ASTNode *node, Env *env)
 
     case ASSIGN:
     {
-        EvalResult val_result = eval(node->data.assign.value, env);
-        if (val_result.did_return)
-            return val_result;
-
-        /* Update existing variable (searches up scope chain) */
-        if (!env_update(env, node->data.assign.name, value_copy(&val_result.value)))
+        if (node->data.assign.arrayIndex)
         {
-            /* If not found, create in current scope */
-            fprintf(stderr, "Runtime error: undefined variable '%s'\n", node->data.assign.name);
-            value_free(&val_result.value);
-            return result_value(value_null());
+            /* Evaluate the array variable */
+            Value array;
+            if (!env_get(env, node->data.assign.name, &array))
+            {
+                fprintf(stderr, "Runtime error: undefined variable '%s'\n", node->data.assign.name);
+                return result_value(value_null());
+            }
+
+            /* Ensure the variable is an array */
+            if (array.type != VAL_ARRAY)
+            {
+                runtime_error("cannot index non-array value");
+                value_free(&array);
+                return result_value(value_null());
+            }
+
+            /* Evaluate the index */
+            EvalResult index_result = eval(node->data.assign.index, env);
+            if (index_result.did_return)
+            {
+                value_free(&array);
+                return index_result;
+            }
+
+            /* Ensure the index is a number */
+            if (index_result.value.type != VAL_NUMBER)
+            {
+                runtime_error("array index must be a number");
+                value_free(&array);
+                value_free(&index_result.value);
+                return result_value(value_null());
+            }
+
+            int index = (int)index_result.value.as.number;
+
+            /* Evaluate the value to assign */
+            EvalResult val_result = eval(node->data.assign.value, env);
+            if (val_result.did_return)
+            {
+                value_free(&array);
+                value_free(&index_result.value);
+                return val_result;
+            }
+
+            /* Perform the assignment */
+            value_array_set(&array, index - 1, val_result.value);
+
+            /* Update the array in the environment */
+            env_update(env, node->data.assign.name, array);
+
+            value_free(&index_result.value);
+            return result_value(value_copy(&val_result.value));
         }
-        return result_value(val_result.value);
+        else
+        {
+            EvalResult val_result = eval(node->data.assign.value, env);
+            if (val_result.did_return)
+                return val_result;
+
+            /* Update existing variable (searches up scope chain) */
+            if (!env_update(env, node->data.assign.name, value_copy(&val_result.value)))
+            {
+                /* If not found, create in current scope */
+                fprintf(stderr, "Runtime error: undefined variable '%s'\n", node->data.assign.name);
+                value_free(&val_result.value);
+                return result_value(value_null());
+            }
+            return result_value(val_result.value);
+        }
     }
 
     case BINARY:
@@ -1154,11 +1212,11 @@ void interpret(ASTNode *root)
     EvalResult result = eval(root, global);
 
     /* Print final result if not from return statement */
-    if (!result.did_return && result.value.type != VAL_NULL)
-    {
-        value_print(&result.value);
-        printf("\n");
-    }
+    // if (!result.did_return && result.value.type != VAL_NULL)
+    // {
+    //     value_print(&result.value);
+    //     printf("\n");
+    // }
 
     /* Cleanup */
     value_free(&result.value);

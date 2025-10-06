@@ -52,7 +52,9 @@ typedef struct
 
 typedef struct
 {
+    bool arrayIndex;
     char *name;
+    ASTNode *index;
     ASTNode *value;
 } Assign;
 

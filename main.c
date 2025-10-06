@@ -59,7 +59,7 @@ void run(char *code)
 
 int main()
 {
-    char *code = readfile("code.ec");
+    char *code = readfile("code.bro");
     run(code);
     free(code);
     return 0;

@@ -488,11 +488,37 @@ ASTNode parse_var()
 
 ASTNode parse_set()
 {
-    advance(); /* set */
-    Token *nameTok = expect(Ident);
-    char *name = strdup(nameTok->data ? nameTok->data : "");
-    if (!name)
-        fatal("out of memory");
+    ASTNode *node = calloc(1, sizeof(ASTNode));
+    node->type = ASSIGN;
+    node->data.assign.name = NULL;
+    node->data.assign.arrayIndex = false;
+
+    advance();
+    ASTNode left = parse_primary();
+    if (left.type == IDENT)
+    {
+        node->data.assign.name = strdup(left.data.ident ? left.data.ident : "bruh");
+        if (!node->data.assign.name)
+            fatal("out of memory");
+    }
+    while (!eof() && peek()->type == LBracket)
+    {
+        advance();
+        ASTNode index_node = parse_add();
+        expect(RBracket);
+
+        ASTNode ast = {0};
+        ast.type = ARRAYINDEX;
+        ast.data.arrayIndex.ident = calloc(1, sizeof(ASTNode));
+        ast.data.arrayIndex.index = calloc(1, sizeof(ASTNode));
+        if (!ast.data.arrayIndex.ident || !ast.data.arrayIndex.index)
+            fatal("out of memory");
+        *ast.data.arrayIndex.ident = left;
+        *ast.data.arrayIndex.index = index_node;
+
+        left = ast;
+    }
+
     expect(Equal);
 
     ASTNode *value = calloc(1, sizeof(ASTNode));
@@ -500,12 +526,17 @@ ASTNode parse_set()
         fatal("out of memory");
     *value = parse_condition_expr();
 
-    ASTNode node;
-    memset(&node, 0, sizeof(ASTNode));
-    node.type = ASSIGN;
-    node.data.assign.name = name;
-    node.data.assign.value = value;
-    return node;
+    if (left.type == ARRAYINDEX)
+    {
+        node->data.assign.arrayIndex = true;
+        node->data.assign.index = calloc(1, sizeof(ASTNode));
+        if (!node->data.assign.index)
+            fatal("out of memory");
+        *node->data.assign.index = left;
+    }
+
+    node->data.assign.value = value;
+    return *node;
 }
 
 ASTNode parse_block()
@@ -792,6 +823,11 @@ void free_ast(ASTNode *node)
     case ASSIGN:
         if (node->data.assign.name)
             free(node->data.assign.name);
+        if (node->data.assign.arrayIndex)
+        {
+            free_ast(node->data.assign.index);
+            free(node->data.assign.index);
+        }
         if (node->data.assign.value)
         {
             free_ast(node->data.assign.value);
@@ -982,7 +1018,11 @@ void print_ast(const ASTNode *node, int indent)
         break;
 
     case ASSIGN:
-        printf("Assign %s\n", node->data.assign.name ? node->data.assign.name : "(null)");
+        printf("Assign %s\n", node->data.assign.name);
+        if (node->data.assign.arrayIndex)
+        {
+            print_ast(node->data.assign.index, indent + 1);
+        }
         print_ast(node->data.assign.value, indent + 1);
         break;
 
