@@ -1,7 +1,21 @@
 #ifndef LEXER_H
 #define LEXER_H
 
-#include "help.h" // for str type and Token definition
+typedef struct
+{
+    int cap;
+    int len;
+    char *data;
+} str;
+
+str *cstr(int initial_cap);
+
+void rstr(str *s);
+
+void ach(str *s, char c);
+
+void astr(str *s, const char *src);
+
 typedef enum
 {
     Expr,
@@ -10,6 +24,7 @@ typedef enum
     Int,
     Str,
     Bool,
+    Null,
     Ident,
     KeyWord,
     Comma,
@@ -36,7 +51,7 @@ Token **Lexer(char *data, int len, int *tknlen);
 void parr(Token **arr, int n);
 void print_token(TokenType tk);
 
-#define TOKENTYPE_COUNT 19
+#define TOKENTYPE_COUNT 20
 extern char *type_names[TOKENTYPE_COUNT];
 
 #endif // LEXER_H

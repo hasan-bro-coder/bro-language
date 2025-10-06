@@ -2,11 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
-#include "./library/help.h"
 #include "./library/hashmap.h"
-#include "./library/lexer.h"
-#include "./library/parser.h"
-#include "./library/eval.h"
+#include "./language/lexer.h"
+#include "./language/parser.h"
+#include "./language/eval.h"
 
 /* ---------------- I/O helpers ---------------- */
 

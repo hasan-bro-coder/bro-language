@@ -1,7 +1,6 @@
 /* parser.c - separated literal types version */
 
 #include "parser.h"
-#include "hashmap.h"
 #include "lexer.h" /* for Token / TokenType */
 #include <stdio.h>
 #include <stdlib.h>
@@ -204,9 +203,15 @@ ASTNode parse_primary()
         ast.data.null = true;
         return ast;
     }
+    if (tt == Null)
+    {
+        advance();
+        ast.type = NIL;
+        return ast;
+    }
 
-    fprintf(stderr, "Unexpected token in primary: %s\n",
-            tt >= 0 && tt < TOKENTYPE_COUNT ? type_names[tt] : "unknown");
+    fprintf(stderr, "Unexpected token in primary: %s, %s\n",
+            tt >= 0 && tt < TOKENTYPE_COUNT ? type_names[tt] : "unknown", tok->data);
     exit(EXIT_FAILURE);
 }
 
@@ -727,6 +732,12 @@ ASTNode parse_stmt()
 
     if (match(Ident, NULL))
         return parse_call();
+    if (match(KeyWord, "null"))
+    {
+        ASTNode nil = {0};
+        nil.type = NIL;
+        return nil;
+    }
     if (match(KeyWord, "var"))
         return parse_var();
     if (match(KeyWord, "set"))

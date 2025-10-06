@@ -5,6 +5,49 @@
 #include <ctype.h>
 #include <string.h>
 
+str *cstr(int initial_cap)
+{
+    str *s = (str *)malloc(sizeof(str));
+    s->cap = initial_cap;
+    s->len = 0;
+    s->data = (char *)malloc(initial_cap * sizeof(char));
+    s->data[0] = '\0';
+    return s;
+}
+
+void rstr(str *s)
+{
+    if (s)
+    {
+        free(s->data);
+        free(s);
+    }
+}
+
+void ach(str *s, char c)
+{
+    if (s->len + 1 >= s->cap)
+    {
+        s->cap *= 2;
+        s->data = (char *)realloc(s->data, s->cap * sizeof(char));
+    }
+    s->data[s->len] = c;
+    s->len++;
+    s->data[s->len] = '\0';
+}
+
+void astr(str *s, const char *src)
+{
+    int src_len = strlen(src);
+    while (s->len + src_len + 1 > s->cap)
+    {
+        s->cap *= 2;
+        s->data = (char *)realloc(s->data, s->cap * sizeof(char));
+    }
+    strcpy(s->data + s->len, src);
+    s->len += src_len;
+}
+
 char *type_names[TOKENTYPE_COUNT] = {
     "Expr",
     "Logic",
@@ -12,6 +55,7 @@ char *type_names[TOKENTYPE_COUNT] = {
     "Int",
     "Str",
     "Bool",
+    "Null",
     "Ident",
     "KeyWord",
     "Comma",
@@ -141,11 +185,13 @@ Token **Lexer(char *data, int len, int *tknlen)
             if (i + 1 < len && isdigit((unsigned char)data[i + 1]))
             {
                 str *num = cstr(16);
-                // ach(num, '-');
                 ach(num, c);
-                while (i + 1 < len && isdigit((unsigned char)data[i + 1]))
+                int has_decimal = 0;
+                while (i + 1 < len && (isdigit((unsigned char)data[i + 1]) || (!has_decimal && data[i + 1] == '.')))
                 {
                     i++;
+                    if (data[i] == '.')
+                        has_decimal = 1;
                     ach(num, data[i]);
                 }
                 push_token(&tkn, tknlen, &capacity, make_token(Int, num->data));
@@ -265,9 +311,12 @@ Token **Lexer(char *data, int len, int *tknlen)
             {
                 str *num = cstr(16);
                 ach(num, c);
-                while (i + 1 < len && isdigit((unsigned char)data[i + 1]))
+                int has_decimal = 0;
+                while (i + 1 < len && (isdigit((unsigned char)data[i + 1]) || (!has_decimal && data[i + 1] == '.')))
                 {
                     i++;
+                    if (data[i] == '.')
+                        has_decimal = 1;
                     ach(num, data[i]);
                 }
                 push_token(&tkn, tknlen, &capacity, make_token(Int, num->data));
@@ -288,6 +337,8 @@ Token **Lexer(char *data, int len, int *tknlen)
                     push_token(&tkn, tknlen, &capacity, make_token(Bool, "true"));
                 else if (strcmp(ident->data, "false") == 0)
                     push_token(&tkn, tknlen, &capacity, make_token(Bool, "false"));
+                else if (strcmp(ident->data, "null") == 0)
+                    push_token(&tkn, tknlen, &capacity, make_token(Null, "null"));
                 else if (is_keyword(ident->data))
                     push_token(&tkn, tknlen, &capacity, make_token(KeyWord, ident->data));
                 else

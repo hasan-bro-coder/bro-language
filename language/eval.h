@@ -82,6 +82,8 @@ void value_free(Value *v);
 
 Value value_copy(const Value *v);
 
+void runtime_error(const char *msg);
+
 typedef struct
 {
     Value value;

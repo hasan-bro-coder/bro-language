@@ -2,7 +2,8 @@
 
 #include "eval.h"
 #include "parser.h"
-#include "hashmap.h"
+#include "../library/hashmap.h"
+#include "../native/natives.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,7 +11,7 @@
 
 /* ===================== Error Handling ===================== */
 
-static void runtime_error(const char *msg)
+void runtime_error(const char *msg)
 {
     fprintf(stderr, "Runtime error: %s\n", msg);
 }
@@ -297,7 +298,19 @@ void value_array_set(Value *array, int index, Value element)
         return;
     }
 
-    if (index < 0 || index >= array->as.array.count)
+    if (index < 0)
+    {
+        runtime_error("array index out of bounds");
+        value_free(&element);
+        return;
+    }
+
+    if (index == array->as.array.count)
+    {
+        value_array_push(array, element);
+        return;
+    }
+    else if (index > array->as.array.count)
     {
         runtime_error("array index out of bounds");
         value_free(&element);
@@ -758,7 +771,9 @@ static EvalResult eval_array_index(ASTNode *node, Env *env)
     /* Array must be an array */
     if (arr_result.value.type != VAL_ARRAY)
     {
-        runtime_error("cannot index non-array value");
+        runtime_error("cannot index non-array val");
+        printf("non array : %d", arr_result.value.type);
+        print_ast(node->data.arrayIndex.ident, 3);
         value_free(&arr_result.value);
         value_free(&idx_result.value);
         return result_value(value_null());
@@ -943,17 +958,17 @@ EvalResult eval(ASTNode *node, Env *env)
                 fprintf(stderr, "Runtime error: undefined variable '%s'\n", node->data.assign.name);
                 return result_value(value_null());
             }
-
             /* Ensure the variable is an array */
             if (array.type != VAL_ARRAY)
             {
                 runtime_error("cannot index non-array value");
+                printf("non array : %s", node->data.assign.name);
                 value_free(&array);
                 return result_value(value_null());
             }
 
             /* Evaluate the index */
-            EvalResult index_result = eval(node->data.assign.index, env);
+            EvalResult index_result = eval(node->data.assign.index->data.arrayIndex.index, env);
             if (index_result.did_return)
             {
                 value_free(&array);
@@ -970,7 +985,6 @@ EvalResult eval(ASTNode *node, Env *env)
             }
 
             int index = (int)index_result.value.as.number;
-
             /* Evaluate the value to assign */
             EvalResult val_result = eval(node->data.assign.value, env);
             if (val_result.did_return)
@@ -981,7 +995,7 @@ EvalResult eval(ASTNode *node, Env *env)
             }
 
             /* Perform the assignment */
-            value_array_set(&array, index - 1, val_result.value);
+            value_array_set(&array, index, val_result.value);
 
             /* Update the array in the environment */
             env_update(env, node->data.assign.name, array);
@@ -1106,94 +1120,6 @@ EvalResult eval(ASTNode *node, Env *env)
     }
 }
 
-/* ===================== Native Functions ===================== */
-
-static Value native_print(int argc, Value *argv)
-{
-    for (int i = 0; i < argc; i++)
-    {
-        value_print(&argv[i]);
-        if (i < argc - 1)
-            printf(" ");
-    }
-    printf("\n");
-    return value_null();
-}
-
-static Value native_len(int argc, Value *argv)
-{
-    if (argc != 1)
-    {
-        runtime_error("len() takes exactly 1 argument");
-        return value_null();
-    }
-
-    if (argv[0].type == VAL_ARRAY)
-        return value_number(argv[0].as.array.count);
-    else if (argv[0].type == VAL_STRING)
-        return value_number(strlen(argv[0].as.string));
-    else
-    {
-        runtime_error("len() requires array or string");
-        return value_null();
-    }
-}
-
-static Value native_push(int argc, Value *argv)
-{
-    if (argc != 2)
-    {
-        runtime_error("push() takes exactly 2 arguments");
-        return value_null();
-    }
-
-    if (argv[0].type != VAL_ARRAY)
-    {
-        runtime_error("push() requires array as first argument");
-        return value_null();
-    }
-
-    value_array_push(&argv[0], value_copy(&argv[1]));
-    return value_null();
-}
-
-static Value native_type(int argc, Value *argv)
-{
-    if (argc != 1)
-    {
-        runtime_error("type() takes exactly 1 argument");
-        return value_null();
-    }
-
-    switch (argv[0].type)
-    {
-    case VAL_NUMBER:
-        return value_string("number");
-    case VAL_STRING:
-        return value_string("string");
-    case VAL_BOOL:
-        return value_string("bool");
-    case VAL_NULL:
-        return value_string("null");
-    case VAL_ARRAY:
-        return value_string("array");
-    case VAL_FUNCTION:
-        return value_string("function");
-    case VAL_NATIVE:
-        return value_string("native");
-    default:
-        return value_string("unknown");
-    }
-}
-
-static void register_natives(Env *env)
-{
-    env_set(env, "print", value_native(native_print));
-    env_set(env, "len", value_native(native_len));
-    env_set(env, "push", value_native(native_push));
-    env_set(env, "type", value_native(native_type));
-}
-
 /* ===================== Interpreter Entry Point ===================== */
 
 void interpret(ASTNode *root)
@@ -1206,7 +1132,7 @@ void interpret(ASTNode *root)
 
     /* Create global environment with native functions */
     Env *global = env_new(NULL);
-    register_natives(global);
+    register_all_natives(global);
 
     /* Evaluate the program */
     EvalResult result = eval(root, global);
@@ -1218,7 +1144,6 @@ void interpret(ASTNode *root)
     //     printf("\n");
     // }
 
-    /* Cleanup */
     value_free(&result.value);
     env_free(global);
 }

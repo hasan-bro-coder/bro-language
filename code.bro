@@ -1,257 +1,93 @@
-# print "hello world"
-
-# var a = 10
-# var b = 3
-# print a + b
-# print a - b
-# print a * b
-# print a / b
-# print a % b
-
-
-
-# var x = 5
-# print x
-# set x = x + 10
-# print x
-
-
-
-# var n = -5
-# if n > 0
-#   print "positive"
-# end
-# if n < 0
-#   print "negative"
-# end
-
-
-
-# var a = 10
-# if a > 5
-#   if a < 15
-#     print "a is between 5 and 15"
-#   end
-# end
-
-
-
-# var i = 0
-# loop i < 5
-#   print i
-#   set i = i + 1
-# end
-
-
-
-# var nums = {10, 20, 30, 40}
-# print nums[0]
-# print nums[3]
-
-
-
-# var arr = {2, 4, 6, 8}
-# var i = 0
-# loop i < 4
-#   print arr[i]
-#   set i = i + 1
-# end
-
-
-
-# func add a,b
-#   return a + b
-# end
-# print [add 5,7]
-
-
-
-# func fact n
-#   if n < 2
-#     return 1
-#   end
-#   return n * [fact n - 1]
-# end
-# print [fact 6]
-
-
-
-# var nested = {1, 2, {"x", "y", 3}}
-# print nested[2][1]
-
-
-
-# var data = {10, 20, 30, 60}
-# var i = 0
-
-# func square n
-#   return n * n
-# end
-
-# loop i < 4
-#   var val = data[i]
-#   print "square of", val, "is", [square val]
-#   set i = i + 1
-# end
-
-
-
-
-# var nums = {1, 2, 3, 4, 5}
-# var i = 0
-# var total = 0
-#loop i < 5
-#   set total = total + nums[i]
-#   set i = i + 1
-# end
-# print "sum =", total
-
-
-
-
-# var arr = {1,2,3}
-# set arr[0] = 0
-# print arr
-
-
-
-
-# var arr = {9, 12, 7, 22, 15,32}
-# var max = arr[0]
-# var i = 1
-# loop i < 6
-#   if arr[i] > max
-#     set max = arr[i]
-#   end
-#   set i = i + 1
-# end
-# print "max =", max
-
-
-
-
-
-# var i = 1
-# loop i <= 15
-#   if i % 3 == 0
-#     print "Fizz"
-#   end
-#   if i % 5 == 0
-#     print "Buzz"
-#   end
-#     print i
-#   set i = i + 1
-# end
-
-
-
-
-# var arr = {1, 2, 3, 4, 5}
-# var i = 4
-# loop i >= 0
-#   print arr[i]
-#   set i = i - 1
-# end
-
-
-
-
-
-
-# var x = 1
-# loop x <= 5
-#   var y = 1
-#   loop y <= 5
-#     print x, "*", y, "=", x * y
-#     set y = y + 1
-#   end
-#   set x = x + 1
-# end
-
-
-
-
-
-# func double a
-#   return a * a
-# end
-
-# var nums = {1, 2, 3, 4, 5}
-# var i = 0
-
-# loop i < 5
-#   set nums[i] = [double nums[i]]
-#   set i = i + 1
-# end
-
-# print nums[0], nums[1], nums[2], nums[3], nums[4]
-
-
-
-
-# func abs n
-#   if n < 0
-#     return n * -1
-#   end
-#   return n
-# end
-
-# print [abs 10]
-# print [abs -42]
-
-
-
-
-
-# var arr = {1, 2, 1, 3, 1, 1, 1}
-# var target = 1
-# var count = 0
-# var i = 0
-# loop i < 7
-#   if arr[i] == target
-#     set count = count + 1
-#   end
-#   set i = i + 1
-# end
-# print "count =", count
-
-
-
-
-# func range n
-  var arr = {0, 0, 0, 0, 4} 
+# Student Grade System Demo
+# Showcasing variables, loops, functions, arrays, conditionals, and printing
+
+var students = {"Alice", "Bob", "Charlie", "Diana", "Ethan"}
+var grades = {{80, 90, 75, 88, 92,},{60, 65, 70, 58, 72,},{95, 100, 92, 97, 94,},{85, 83, 79, 88, 90,},{40, 50, 35, 45, 42,}}
+
+# calculate average of an array
+func average arr
+  var sum = 0
   var i = 0
-  # loop i < 5
-    set arr[8] = 3
+  loop i < [len arr]
+    set sum = sum + arr[i]
     set i = i + 1
-  # end
-  # return arr
-# end
+  end
+  return sum / [len arr]
+end
 
-# var r = [range 5]
-print arr
-print arr[0], arr[4]
+# determine grade from score
+func grade avg
+  if avg >= 90
+    return "A"
+  end
+  if avg >= 80
+    return "B"
+  end
+  if avg >= 70
+    return "C"
+  end
+  if avg >= 60
+    return "D"
+  end
+  return "F"
+end
 
+# main display loop
+print "Student Grade Report"
+print "--------------------"
 
+var total_avg = 0
+var pass_count = 0
+var fail_count = 0
 
+var i = 0
+loop i < [len students]
+  var name = students[i]
+  var g = grades[i]
 
-#var arr = {1,2,3}
-#var i = 0
-#loop i < 3
-#  print arr[i],i
-#  set i = i + 1
-#end
-#func add a
-#  return a + 1
-#end
-#print [add i]
-#print "true"
-#var t = {0 , 1 , 2 , {"1231","yoo"}}
-#var e = t[0][0] + 1
-#var i = 10
-#print i
-#var i = 0
-#print i+2
-#if i < 0
-#  print "i is less then 0"
-#end
+  var avg = [average g]
+  var grade_letter = [grade avg]
+
+  print "Name:", name
+  print "Grades:", g[0], g[1], g[2], g[3], g[4]
+  print "Average:", avg
+  print "Grade:", grade_letter
+  print "--------------------"
+
+  set total_avg = total_avg + avg
+
+  if grade_letter == "F"
+    set fail_count = fail_count + 1
+  end
+  else
+    set pass_count = pass_count + 1
+  end
+
+  set i = i + 1
+end
+
+var class_avg = total_avg / [len students]
+print "Class average:", class_avg
+print "Passed:", pass_count
+print "Failed:", fail_count
+
+# bonus: small math showcase
+func factorial n
+  if n <= 1
+    return 1
+  end
+  return n * [factorial n - 1]
+end
+
+print "Factorial of 5:", [factorial 5]
+
+# array and type test
+var mixed = {"Hello", 42, true, null, {1,2,3}}
+print "Type tests:"
+var j = 0
+loop j < [len mixed]
+  print "Element", j, "is of type:", [type mixed[j]]
+  set j = j + 1
+end
+
+print "Program finished successfully!"

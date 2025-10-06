@@ -1,16 +1,16 @@
 CC      = gcc
-CFLAGS  = -Wall -Wextra -g 
+CFLAGS  = -Wall -Wextra -g -lm
 DIST    = ./dist
 
 run: all
 	./main.exe
 
 test:
-	$(CC) main.c library/*.c -g -o main.exe
+	$(CC) main.c library/*.c language/*.c native/*.c -g -o main.exe
 	valgrind -s --tool=memcheck ./main.exe
 
 main:
-	$(CC) main.c library/*.c  $(CFLAGS) -o main.exe
+	$(CC) main.c library/*.c language/*.c native/*.c  $(CFLAGS) -o main.exe
 
 # main: main.o help.o lexer.o parser.o
 # 	$(CC) $(CFLAGS) $(DIST)/main.o $(DIST)/help.o $(DIST)/lexer.o $(DIST)/parser.o -o main.exe
