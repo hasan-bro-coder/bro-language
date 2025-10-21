@@ -13,8 +13,11 @@ static Value native_sleep(int argc, Value *argv)
 {
     if (argc != 1)
         return value_null();
-    double sec = argv[0].as.number;
-    usleep((useconds_t)(sec * 1000000));
+    int sec = (int)argv[0].as.number;
+    struct timespec ts;
+    ts.tv_sec = sec;
+    ts.tv_nsec = ((sec * 100) % 1000) * 1000000;
+    nanosleep(&ts, NULL);
     return value_null();
 }
 

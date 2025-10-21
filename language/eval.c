@@ -1122,7 +1122,7 @@ EvalResult eval(ASTNode *node, Env *env)
 
 /* ===================== Interpreter Entry Point ===================== */
 
-void interpret(ASTNode *root)
+void interpret(ASTNode *root, Env *global)
 {
     if (!root)
     {
@@ -1131,7 +1131,7 @@ void interpret(ASTNode *root)
     }
 
     /* Create global environment with native functions */
-    Env *global = env_new(NULL);
+    // Env *global = env_new(NULL);
     register_all_natives(global);
 
     /* Evaluate the program */

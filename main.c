@@ -51,7 +51,9 @@ void run(char *code)
     ast = parse_program(tokens, len);
     print_ast(&ast, 0);
     printf("\nEVAL:\n");
-    interpret(&ast);
+    Env *global = env_new(NULL);
+
+    interpret(&ast, global);
     free_ast(&ast);
     free_lexer(tokens, len);
 }
@@ -59,6 +61,7 @@ void run(char *code)
 int main()
 {
     char *code = readfile("code.bro");
+    printf("%s", code);
     run(code);
     free(code);
     return 0;

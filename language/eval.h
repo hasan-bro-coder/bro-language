@@ -96,6 +96,6 @@ bool value_is_truthy(const Value *v);
 
 void value_print(const Value *v);
 
-void interpret(ASTNode *root);
+void interpret(ASTNode *root, Env *global);
 
 #endif
